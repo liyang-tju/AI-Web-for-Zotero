@@ -173,7 +173,10 @@ test('closing full view restores Zotero content and reopening uses the saved spl
 test('bottom position keeps the browser and independently remembers height and width', () => {
   const f = fixture();
   const browser = f.state.browser;
+  const positions = [f.state.popup, f.state.menu.children[0]].map(menu => menu.children[2]);
+  assert.ok(positions.every(item => item.getAttribute('checked') === null));
   f.state.popup.children[2].emit('command');
+  assert.ok(positions.every(item => item.getAttribute('checked') === 'true'));
   assert.equal(f.elements.browser.style['flex-direction'], 'column');
   assert.equal(f.state.divider.attrs['aria-orientation'], 'horizontal');
   assert.equal(f.state.panel.style.width, 'auto');
@@ -184,6 +187,7 @@ test('bottom position keeps the browser and independently remembers height and w
   f.state.divider.emit('pointerup', f.pointer(0, 340));
   assert.equal(f.state.panel.style.height, '500px');
   f.state.popup.children[2].emit('command');
+  assert.ok(positions.every(item => item.getAttribute('checked') === null));
   assert.equal(f.state.panel.style.width, '520px');
   assert.equal(f.state.panel.style.height, 'auto');
   f.state.popup.children[2].emit('command');
@@ -419,7 +423,7 @@ test('current website choice preserves conversation while explicit Home and Refr
   const sites = f.state.popup.children[6].children[0];
   sites.emit('popupshowing', { target: sites });
   assert.equal(sites.children[1].getAttribute('checked'), 'true');
-  assert.equal(sites.children[0].getAttribute('checked'), 'false');
+  assert.equal(sites.children[0].getAttribute('checked'), null);
   sites.children[1].emit('command');
   assert.equal(f.state.browser.loadedURLs, undefined);
   assert.equal(f.scope.sidebarHomeURL(), 'https://gemini.google.com/app');
@@ -438,11 +442,14 @@ test('site switching is blocked during upload, export or bookmark selection and 
     f.state[flag] = true;
     sites.emit('popupshowing', { target: sites });
     assert.equal(sites.children[1].getAttribute('disabled'), 'true');
+    assert.equal(sites.children.at(-1).getAttribute('disabled'), 'true');
     sites.children[1].emit('command');
     sites.children.at(-1).emit('command');
     assert.equal(f.state.browser.loadedURLs, undefined);
     assert.equal(customCount(), count);
     f.state[flag] = false;
+    sites.emit('popupshowing', { target: sites });
+    assert.ok(sites.children.every(item => item.getAttribute('disabled') === null));
   }
   f.state.popup.children[0].emit('command');
   f.state.loaded = false;
@@ -529,6 +536,7 @@ test('language menu uses autonyms, remembers choice and relabels both menus with
   assert.equal(language.getAttribute('label'), '语言');
   assert.equal(language.getAttribute('lang'), 'zh-CN');
   assert.equal(choices[1].getAttribute('checked'), 'true');
+  assert.equal(choices[0].getAttribute('checked'), null);
   for (const popup of [f.state.popup, f.state.menu.children[0]]) {
     assert.equal(popup.children[0].getAttribute('label'), 'Show / hide webpage');
     assert.equal(popup.children[8].getAttribute('label'), 'Export conversation');

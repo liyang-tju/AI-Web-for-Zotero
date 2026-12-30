@@ -9,7 +9,7 @@
 
 [下载插件](https://github.com/liyang-tju/AI-Web-for-Zotero/releases/latest) · [反馈问题](https://github.com/liyang-tju/AI-Web-for-Zotero/issues)
 
-支持**Zotero 7-10**。无需 API Key，直接登录网站账号即可使用。
+支持 **Zotero 7–11**。无需 API Key，直接登录网站账号即可使用。
 
 ## 主要功能
 
@@ -25,11 +25,20 @@
 2. 在 Zotero 打开 **工具 → 插件**。
 3. 点击右上角齿轮，选择 **从文件安装插件**，打开下载的 `.xpi`。
 
-已安装旧版的用户可以直接覆盖升级，保留原有书签和设置。
+## 更新
+
+已安装 1.0.2 或 1.1.0 的用户可以在 Zotero 内升级。打开 **工具 → 插件**，点击右上角齿轮。
+
+- 选择 **检查更新（Check for Updates）** 可立即检查新版本。
+- 勾选 **自动更新插件（Update Plugins Automatically）** 后，Zotero 会定期检查更新。这是所有插件的默认设置，单个插件可以有自己的设置。
+
+如果插件管理器无法连接 GitHub，请从 [Releases](https://github.com/liyang-tju/AI-Web-for-Zotero/releases/latest) 下载新版 `.xpi`，按上面的安装步骤直接覆盖升级。无需卸载，原有书签和设置会保留。
 
 ## 使用
 
 点击 Zotero 顶部右侧的网站按钮，或打开 **工具 → AI Web for Zotero**。
+
+在 Zotero 11 中，每个窗口有独立的侧栏。上传、书签和导出使用当前窗口所选标签页中的文献或 PDF。右键上传使用打开菜单时选中的条目。
 
 | 操作 | 方法 |
 | --- | --- |

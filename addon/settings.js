@@ -42,10 +42,10 @@ function appendWebsiteMenu(window, state, parent, apply) {
     const currentSite = siteAdapter(url);
     const busy = state.uploading || state.exporting || state.savingBookmark;
     for (const { item, site } of choices) {
-      item.setAttribute('checked', String(site.id === currentSite?.id));
-      item.setAttribute('disabled', String(!!busy));
+      setSidebarFlag(item, 'checked', site.id === currentSite?.id);
+      setSidebarFlag(item, 'disabled', busy);
     }
-    custom.setAttribute('disabled', String(!!busy));
+    setSidebarFlag(custom, 'disabled', busy);
   });
   menu.append(popup);
   parent.append(menu);

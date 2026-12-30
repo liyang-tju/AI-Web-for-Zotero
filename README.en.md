@@ -9,7 +9,7 @@ Upload multiple PDFs, bookmark conversations, and export chat history.
 
 [Download](https://github.com/liyang-tju/AI-Web-for-Zotero/releases/latest) · [Report an issue](https://github.com/liyang-tju/AI-Web-for-Zotero/issues)
 
-**Supports Zotero 7–10.** No API key is required. Sign in with your account on the website to get started.
+**Supports Zotero 7–11.** No API key is required. Sign in with your account on the website to get started.
 
 ## Features
 
@@ -25,11 +25,20 @@ Upload multiple PDFs, bookmark conversations, and export chat history.
 2. In Zotero, open **Tools → Plugins**.
 3. Click the gear icon in the upper right, choose **Install Plugin From File**, and select the downloaded `.xpi`.
 
-You can install over an earlier version to upgrade while keeping your bookmarks and settings.
+## Updates
+
+If you have version 1.0.2 or 1.1.0, you can upgrade in Zotero. Open **Tools → Plugins** and click the gear icon.
+
+- Choose **Check for Updates** to check immediately.
+- Enable **Update Plugins Automatically** for periodic updates. This sets the default for all plugins. Individual plugins can override it.
+
+If the plugin manager cannot reach GitHub, download the latest `.xpi` from [Releases](https://github.com/liyang-tju/AI-Web-for-Zotero/releases/latest) and install it over the existing version. Your bookmarks and settings will be preserved.
 
 ## Usage
 
 Click the website button at the top right of Zotero, or open **Tools → AI Web for Zotero**.
+
+In Zotero 11, each window has its own sidebar. Uploads, bookmarks, and exports use the selection or PDF in that window’s active tab. Right-click uploads use the items selected when you opened the menu.
 
 | Action | How |
 | --- | --- |

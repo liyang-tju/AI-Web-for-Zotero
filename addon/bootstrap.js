@@ -1,4 +1,4 @@
-/* AI Web for Zotero: an independent Zotero 7–10 website sidebar. */
+/* AI Web for Zotero: an independent Zotero 7–11 website sidebar. */
 var sidebarWindows = new Map();
 var stopped = false;
 var addonRootURI = null;
@@ -16,10 +16,21 @@ var sidebarLinkResource = null;
 function install() {}
 function uninstall() {}
 
+// Avoid relying on Zotero 11's temporary exception for jar:file: scripts.
+// Use only the fixed package paths below, never a website or user URL.
+function loadSidebarScript(file, target) {
+  const url = addonRootURI + file;
+  if (Services.scriptloader.loadSubScriptWithOptions) {
+    Services.scriptloader.loadSubScriptWithOptions(url, { target, allowUnsafeURL: true });
+  } else {
+    Services.scriptloader.loadSubScript(url, target, "UTF-8");
+  }
+}
+
 async function startup(data) {
   stopped = false;
   addonRootURI = data.rootURI;
-  for (const file of ["ui.js", "providers.js", "settings.js"]) Services.scriptloader.loadSubScript(addonRootURI + file, globalThis, "UTF-8");
+  for (const file of ["ui.js", "providers.js", "settings.js"]) loadSidebarScript(file, globalThis);
   exportFormatScope = null;
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
@@ -238,7 +249,7 @@ function attachSidebar(window) {
     grip.style.width = bottom ? "64px" : "10px";
     grip.style.height = bottom ? "10px" : "64px";
     grip.textContent = bottom ? "⋯" : "⋮";
-    positionItems.forEach(item => item.setAttribute("checked", String(bottom)));
+    positionItems.forEach(item => setSidebarFlag(item, "checked", bottom));
     setSize(preferredSize());
   }
   function changePosition() {
@@ -455,7 +466,7 @@ function attachSidebar(window) {
         if (action[1] === changePosition) {
           item.setAttribute("type", "checkbox");
           item.setAttribute("autocheck", "false");
-          item.setAttribute("checked", String(bottom));
+          setSidebarFlag(item, "checked", bottom);
           positionItems.push(item);
         }
       }
@@ -676,15 +687,37 @@ function pdfGroups(selected) {
   });
 }
 
-async function selectPDFAttachments(window, purpose = "upload", selectedItems = null) {
-  const tabID = window.Zotero_Tabs?.selectedID;
-  if (selectedItems === null && tabID && tabID !== "zotero-pane") {
-    const reader = Zotero.Reader.getByTabID(tabID);
-    const item = reader && Zotero.Items.get(reader.itemID);
-    if (!item?.isPDFAttachment()) throw new Error("当前标签页不是 PDF，请切换到要上传的 PDF。");
-    return [item];
+// Snapshot the invoking window before any async picker or web request. A reader
+// needs its exact attachment, not the parent returned by ZoteroPane.
+function currentTabSelection(window) {
+  const tabs = window.Zotero_Tabs;
+  const tabID = tabs?.selectedID;
+  const isLibrary = tabs?.selectedIsLibrary ?? (!tabID || tabID === "zotero-pane");
+  if (isLibrary) {
+    const pane = window.ZoteroPane;
+    // An unloaded library tab can still have another view active in the pane.
+    const view = pane?.libraryView;
+    if (tabs?.selectedType === "library-unloaded" || view === null ||
+        view?.loaded === false || (view?.tabID && view.tabID !== tabID)) {
+      return { isLibrary, items: [] };
+    }
+    return { isLibrary, items: pane?.getSelectedItems() || [] };
   }
-  const selected = selectedItems === null ? window.ZoteroPane.getSelectedItems() : selectedItems;
+  const reader = tabID && Zotero.Reader.getByTabID(tabID);
+  const item = reader && Zotero.Items.get(reader.itemID);
+  return { isLibrary, items: item ? [item] : [] };
+}
+
+async function selectPDFAttachments(window, purpose = "upload", selectedItems = null) {
+  let selected = selectedItems;
+  if (selected === null) {
+    const { isLibrary, items } = currentTabSelection(window);
+    if (!isLibrary) {
+      if (!items[0]?.isPDFAttachment()) throw new Error("当前标签页不是 PDF，请切换到要上传的 PDF。");
+      return items;
+    }
+    selected = items;
+  }
   if (!selected.length) throw new Error("请先在文献库中选择文献条目或 PDF 附件。");
   const groups = pdfGroups(selected);
   const candidates = new Map(groups.flatMap(group => group.attachments.map(item => [item.id, item])));
@@ -1103,16 +1136,9 @@ function deletePDFBookmark(identity, url) {
 }
 
 function currentPDFBookmarks(window) {
-  const tabID = window.Zotero_Tabs?.selectedID;
-  let attachments;
-  if (tabID && tabID !== "zotero-pane") {
-    const reader = Zotero.Reader.getByTabID(tabID);
-    const item = reader && Zotero.Items.get(reader.itemID);
-    attachments = item?.isPDFAttachment() ? [item] : [];
-  } else {
-    attachments = (window.ZoteroPane?.getSelectedItems() || []).flatMap(item => item.isPDFAttachment() ? [item]
-      : item.isRegularItem() ? Zotero.Items.get(item.getAttachments()).filter(child => child.isPDFAttachment()) : []);
-  }
+  const { isLibrary, items } = currentTabSelection(window);
+  const attachments = items.flatMap(item => item.isPDFAttachment() ? [item]
+    : isLibrary && item.isRegularItem() ? Zotero.Items.get(item.getAttachments()).filter(child => child.isPDFAttachment()) : []);
   const bookmarks = readPDFBookmarks();
   return snapshotPDFs(attachments).flatMap(pdf => {
     return (bookmarks[pdf.identity] || []).map(entry => ({
@@ -1138,12 +1164,7 @@ async function saveCurrentConversationBookmark(window, state) {
 }
 
 function currentExportParent(window) {
-  const tabID = window.Zotero_Tabs?.selectedID;
-  let items;
-  if (tabID && tabID !== "zotero-pane") {
-    const reader = Zotero.Reader.getByTabID(tabID);
-    items = [reader && Zotero.Items.get(reader.itemID)].filter(Boolean);
-  } else items = window.ZoteroPane?.getSelectedItems() || [];
+  const { items } = currentTabSelection(window);
   const parents = new Map();
   for (const item of items) {
     const parent = item.isRegularItem() ? item : item.parentItemID ? Zotero.Items.get(item.parentItemID) : null;
@@ -1482,7 +1503,7 @@ function renderConversationRichText(parent, snapshot, title, format) {
     scope.globalThis = scope;
     scope.self = scope;
     for (const file of ["vendor/markdown-it.min.js", "vendor/katex.min.js", "export-formats.js"]) {
-      Services.scriptloader.loadSubScript(addonRootURI + file, scope, "UTF-8");
+      loadSidebarScript(file, scope);
     }
     exportFormatScope = scope;
   }

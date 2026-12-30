@@ -171,6 +171,12 @@ function bindSidebarText(state, node, attribute, source) {
   refresh();
 }
 
+// Older XUL expects "true", while Gecko 153 treats even "false" as enabled.
+function setSidebarFlag(node, name, enabled) {
+  if (enabled) node.setAttribute(name, 'true');
+  else node.removeAttribute(name);
+}
+
 function styleSidebarMenu(node, icon = 'blank') {
   node.setAttribute('class', node.localName === 'menu' ? 'menu-iconic' : 'menuitem-iconic');
   node.setAttribute('image', `${addonRootURI || ''}icons/${icon}.svg`);
@@ -206,7 +212,7 @@ function appendLanguageMenu(window, state, parent) {
     choices.push({ item, locale });
     popup.append(item);
   }
-  const refresh = () => choices.forEach(({ item, locale }) => item.setAttribute('checked', String(sidebarLanguage() === locale)));
+  const refresh = () => choices.forEach(({ item, locale }) => setSidebarFlag(item, 'checked', sidebarLanguage() === locale));
   (state.localeBindings ||= []).push(refresh);
   popup.addEventListener('popupshowing', event => { if (event.target === popup) refresh(); });
   refresh();
